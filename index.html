@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SWaMS — Smart Water Management</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #f0f7f0;
+            color: #1a2e1a;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            color: #2e6b2e;
+            font-size: 2rem;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            color: #5a8a5a;
+            margin-bottom: 32px;
+            font-size: 1rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            width: 100%;
+            max-width: 620px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .upload-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .upload-box {
+            border: 2px dashed #a8d5a8;
+            border-radius: 12px;
+            padding: 20px 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .upload-box:hover {
+            background: #f0faf0;
+        }
+
+        .upload-box .icon {
+            font-size: 2rem;
+            margin-bottom: 6px;
+        }
+
+        .upload-box strong {
+            font-size: 0.95rem;
+        }
+
+        .upload-box p {
+            font-size: 0.8rem;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        .preview {
+            width: 100%;
+            height: 110px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        input[type=file] {
+            display: none;
+        }
+
+        button#analyzeBtn {
+            width: 100%;
+            padding: 14px;
+            background: #2e6b2e;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button#analyzeBtn:hover {
+            background: #245224;
+        }
+
+        button#analyzeBtn:disabled {
+            background: #aaa;
+            cursor: not-allowed;
+        }
+
+        #spinner {
+            display: none;
+            text-align: center;
+            color: #2e6b2e;
+            margin-top: 14px;
+            font-size: 0.95rem;
+        }
+
+        #error {
+            color: #c00;
+            margin-top: 12px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        #result {
+            margin-top: 28px;
+            display: none;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .result-box {
+            background: #f5fff5;
+            border: 1px solid #c8e6c8;
+            border-radius: 10px;
+            padding: 14px;
+        }
+
+        .result-box h3 {
+            color: #2e6b2e;
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+        }
+
+        .result-box .class-name {
+            font-weight: bold;
+            font-size: 0.95rem;
+            word-break: break-word;
+        }
+
+        .result-box .conf {
+            color: #666;
+            font-size: 0.82rem;
+            margin-top: 4px;
+        }
+
+        .index-box {
+            background: #e8f5e9;
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            margin-bottom: 12px;
+        }
+
+        .index-label {
+            font-size: 0.82rem;
+            color: #555;
+            margin-bottom: 4px;
+        }
+
+        .index-val {
+            font-size: 2.4rem;
+            font-weight: bold;
+            color: #2e6b2e;
+        }
+
+        .recommendation {
+            text-align: center;
+            font-size: 1.05rem;
+            font-weight: bold;
+            padding: 14px;
+            border-radius: 10px;
+        }
+
+        .low {
+            background: #c8f5c8;
+            color: #1a4a1a;
+        }
+
+        .mod {
+            background: #fff3cd;
+            color: #7a5a00;
+        }
+
+        .high {
+            background: #ffd5d5;
+            color: #7a1a1a;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .metric {
+            background: #fafafa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 10px 14px;
+        }
+
+        .metric .mlabel {
+            font-size: 0.75rem;
+            color: #888;
+        }
+
+        .metric .mval {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #333;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>🌱 SWaMS</h1>
+    <p class="subtitle">Smart Water Management System — Adaptive Irrigation Analyzer</p>
+
+    <div class="card">
+        <div class="upload-row">
+            <div class="upload-box">
+                <label for="plantFile">
+                    <div class="icon">🌿</div>
+                    <strong>Plant Image</strong>
+                    <p>Click to upload</p>
+                    <img id="plantPreview" class="preview" alt="Plant preview" />
+                </label>
+                <input type="file" id="plantFile" accept="image/*" onchange="previewImg(this,'plantPreview')">
+            </div>
+            <div class="upload-box">
+                <label for="soilFile">
+                    <div class="icon">🪨</div>
+                    <strong>Soil Image</strong>
+                    <p>Click to upload</p>
+                    <img id="soilPreview" class="preview" alt="Soil preview" />
+                </label>
+                <input type="file" id="soilFile" accept="image/*" onchange="previewImg(this,'soilPreview')">
+            </div>
+        </div>
+
+        <button id="analyzeBtn" onclick="analyze()">Analyze Irrigation Need</button>
+        <div id="spinner">⏳ Running analysis, please wait…</div>
+        <div id="error"></div>
+
+        <div id="result">
+            <div class="result-grid">
+                <div class="result-box">
+                    <h3>🌿 Plant Detected</h3>
+                    <div class="class-name" id="plantClass">—</div>
+                    <div class="conf" id="plantConf">—</div>
+                </div>
+                <div class="result-box">
+                    <h3>🪨 Soil Detected</h3>
+                    <div class="class-name" id="soilClass">—</div>
+                    <div class="conf" id="soilConf">—</div>
+                </div>
+            </div>
+
+            <div class="index-box">
+                <div class="index-label">Irrigation Index</div>
+                <div class="index-val" id="indexVal">—</div>
+            </div>
+
+            <div class="recommendation" id="rec">—</div>
+
+            <div class="metrics">
+                <div class="metric">
+                    <div class="mlabel">Weighted Plant Kc</div>
+                    <div class="mval" id="plantKc">—</div>
+                </div>
+                <div class="metric">
+                    <div class="mlabel">Weighted Soil Retention</div>
+                    <div class="mval" id="soilRet">—</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "http://192.168.18.16:5000/analyze";
+
+        function previewImg(input, previewId) {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                const img = document.getElementById(previewId);
+                img.src = e.target.result;
+                img.style.display = "block";
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function analyze() {
+            const plantFile = document.getElementById("plantFile").files[0];
+            const soilFile = document.getElementById("soilFile").files[0];
+            const errDiv = document.getElementById("error");
+            errDiv.textContent = "";
+
+            if (!plantFile || !soilFile) {
+                errDiv.textContent = "Please upload both a plant image and a soil image.";
+                return;
+            }
+
+            const btn = document.getElementById("analyzeBtn");
+            btn.disabled = true;
+            document.getElementById("spinner").style.display = "block";
+            document.getElementById("result").style.display = "none";
+
+            try {
+                const form = new FormData();
+                form.append("plant_image", plantFile);
+                form.append("soil_image", soilFile);
+
+                const resp = await fetch(API_URL, { method: "POST", body: form });
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    throw new Error(err.error || `Server error ${resp.status}`);
+                }
+                const data = await resp.json();
+
+                document.getElementById("plantClass").textContent = data.plant.best_class;
+                document.getElementById("plantConf").textContent = `Confidence: ${data.plant.confidence}%`;
+                document.getElementById("soilClass").textContent = data.soil.best_class;
+                document.getElementById("soilConf").textContent = `Confidence: ${data.soil.confidence}%`;
+                document.getElementById("indexVal").textContent = data.irrigation_index;
+                document.getElementById("plantKc").textContent = data.weighted_plant_kc;
+                document.getElementById("soilRet").textContent = data.weighted_soil_retention;
+
+                const rec = document.getElementById("rec");
+                rec.textContent = data.recommendation;
+                rec.className = "recommendation " +
+                    (data.irrigation_index < 0.7 ? "low" : data.irrigation_index < 1.1 ? "mod" : "high");
+
+                document.getElementById("result").style.display = "block";
+            } catch (e) {
+                errDiv.textContent = "Error: " + e.message;
+            } finally {
+                btn.disabled = false;
+                document.getElementById("spinner").style.display = "none";
+            }
+        }
+    </script>
+</body>
+
+</html>
